@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -27,6 +28,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -43,6 +47,7 @@ fun ScrambleScreen(viewModel: ScrambleViewModel, onRequirePremium: () -> Unit) {
     val isPremium by viewModel.isPremium.collectAsState()
     val hintCredits by viewModel.hintCredits.collectAsState()
     val haptics = LocalHapticFeedback.current
+    var showGiveUpDialog by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(viewModel) {
         viewModel.paywallRequests.collect { onRequirePremium() }
@@ -141,10 +146,25 @@ fun ScrambleScreen(viewModel: ScrambleViewModel, onRequirePremium: () -> Unit) {
                 }
 
                 Spacer(Modifier.height(16.dp))
-                TextButton(onClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    viewModel.giveUp()
-                }) { Text("Give up") }
+                TextButton(onClick = { showGiveUpDialog = true }) { Text("Give up") }
+
+                if (showGiveUpDialog) {
+                    AlertDialog(
+                        onDismissRequest = { showGiveUpDialog = false },
+                        title = { Text("Reveal today's word?") },
+                        text = { Text("This ends today's puzzle and resets your streak.") },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                showGiveUpDialog = false
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                viewModel.giveUp()
+                            }) { Text("Reveal word") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { showGiveUpDialog = false }) { Text("Keep playing") }
+                        }
+                    )
+                }
             }
         }
     }
