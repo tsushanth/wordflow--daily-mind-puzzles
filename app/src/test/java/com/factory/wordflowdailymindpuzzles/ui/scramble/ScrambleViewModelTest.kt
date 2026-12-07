@@ -3,6 +3,7 @@ package com.factory.wordflowdailymindpuzzles.ui.scramble
 import app.cash.turbine.test
 import com.factory.wordflowdailymindpuzzles.data.DailyPuzzleResult
 import com.factory.wordflowdailymindpuzzles.data.GameRepository
+import com.factory.wordflowdailymindpuzzles.data.WordBank
 import com.factory.wordflowdailymindpuzzles.data.billing.PremiumManager
 import com.factory.wordflowdailymindpuzzles.testutil.MainDispatcherRule
 import com.factory.wordflowdailymindpuzzles.util.DateUtils
@@ -237,6 +238,46 @@ class ScrambleViewModelTest {
         assertEquals(1, state.attempts)
         assertTrue(state.guessLetters.isEmpty())
         assertEquals(TARGET_WORD.length, state.availableLetters.size)
+    }
+
+    @Test
+    fun `submitGuess with a listed alternate anagram keeps the guess and does not count an attempt`() {
+        every { DateUtils.todayEpochDay() } returns WordBank.scrambleWords.indexOf("EARTH").toLong()
+        val viewModel = createViewModel()
+        buildGuess(viewModel, "HEART")
+
+        viewModel.submitGuess()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isSolved)
+        assertEquals("That's a word, but not today's. Try another arrangement.", state.message)
+        assertEquals(0, state.attempts)
+        assertEquals("HEART", state.guessLetters.joinToString("") { it.char.toString() })
+        assertTrue(state.availableLetters.isEmpty())
+    }
+
+    @Test
+    fun `submitGuess with a non-word arrangement still counts an attempt when alternates exist`() {
+        every { DateUtils.todayEpochDay() } returns WordBank.scrambleWords.indexOf("EARTH").toLong()
+        val viewModel = createViewModel()
+        buildGuess(viewModel, "THREA")
+
+        viewModel.submitGuess()
+
+        val state = viewModel.uiState.value
+        assertEquals("Not quite, try again.", state.message)
+        assertEquals(1, state.attempts)
+        assertTrue(state.guessLetters.isEmpty())
+    }
+
+    @Test
+    fun `scramble alternates are bank words with true anagrams`() {
+        WordBank.scrambleAlternates.forEach { (word, alternates) ->
+            assertTrue(word in WordBank.scrambleWords)
+            alternates.forEach { alt ->
+                assertTrue("$alt vs $word", alt != word && alt.toList().sorted() == word.toList().sorted())
+            }
+        }
     }
 
     @Test

@@ -16,6 +16,27 @@ object WordBank {
         "THUNDER", "URCHIN", "VIOLET", "WALNUT", "PLANET", "COMET", "METEOR"
     )
 
+    /**
+     * Common real-word anagrams of bank words. Hand-curated, so not exhaustive. A guess that matches
+     * one of these is treated as "a word, but not today's" instead of a failed attempt.
+     */
+    val scrambleAlternates: Map<String, List<String>> = mapOf(
+        "EARTH" to listOf("HEART", "HATER"),
+        "NIGHT" to listOf("THING"),
+        "STONE" to listOf("NOTES", "TONES", "ONSET"),
+        "LEMON" to listOf("MELON"),
+        "DESERT" to listOf("RESTED"),
+        "SILVER" to listOf("SLIVER", "LIVERS"),
+        "PLANET" to listOf("PLATEN"),
+        "DANCE" to listOf("CANED"),
+        "BREAD" to listOf("BEARD", "BARED"),
+        "DREAM" to listOf("ARMED"),
+        "OCEAN" to listOf("CANOE"),
+        "CASTLE" to listOf("CLEATS"),
+        "METEOR" to listOf("REMOTE"),
+        "NECTAR" to listOf("RECANT", "TRANCE")
+    )
+
     val wordSearchCategories: Map<String, List<String>> = mapOf(
         "Animals" to listOf("CAT", "LION", "TIGER", "ZEBRA", "PANDA", "EAGLE", "RABBIT", "DOLPHIN"),
         "Nature" to listOf("RIVER", "MOUNTAIN", "FOREST", "OCEAN", "DESERT", "VOLCANO", "GLACIER", "CANYON"),
