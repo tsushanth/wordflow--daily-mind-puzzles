@@ -289,6 +289,7 @@ class ScrambleViewModelTest {
 
         val state = viewModel.uiState.value
         assertTrue(state.isSolved)
+        assertTrue(state.gaveUp)
         assertEquals(TARGET_WORD, state.revealedWord)
         assertEquals("The word was $TARGET_WORD", state.message)
         coVerify(exactly = 1) {

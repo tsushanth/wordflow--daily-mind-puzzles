@@ -1,5 +1,6 @@
 package com.factory.wordflowdailymindpuzzles.ui.scramble
 
+import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -34,11 +35,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.factory.wordflowdailymindpuzzles.ui.premium.ProBadge
+import com.factory.wordflowdailymindpuzzles.util.DateUtils
+import com.factory.wordflowdailymindpuzzles.util.ShareTextBuilder
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -185,6 +189,28 @@ private fun ResultCard(state: ScrambleUiState) {
             Text("Today's word: ${state.revealedWord ?: ""}", style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(8.dp))
             Text("Attempts: ${state.attempts}  •  Hints: ${state.hintsUsed}")
+            // Elapsed time is not loaded on already-played days, so only show it for this session.
+            val seconds = if (state.alreadyPlayedToday) null else state.elapsedSeconds
+            seconds?.let {
+                Spacer(Modifier.height(4.dp))
+                Text("Time: ${it}s")
+            }
+            Spacer(Modifier.height(16.dp))
+            val context = LocalContext.current
+            OutlinedButton(onClick = {
+                val text = ShareTextBuilder.build(
+                    dateKey = DateUtils.todayKey(),
+                    solved = state.isSolved && !state.gaveUp,
+                    attempts = state.attempts,
+                    hintsUsed = state.hintsUsed,
+                    seconds = seconds
+                )
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, text)
+                }
+                context.startActivity(Intent.createChooser(send, "Share result"))
+            }) { Text("Share") }
         }
     }
 }
