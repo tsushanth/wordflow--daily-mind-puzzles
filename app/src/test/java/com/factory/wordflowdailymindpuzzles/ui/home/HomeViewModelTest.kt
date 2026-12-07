@@ -81,7 +81,9 @@ class HomeViewModelTest {
         val viewModel = HomeViewModel(repository)
 
         viewModel.uiState.test {
-            val state = awaitItem()
+            // stateIn starts with the default state; wait for the mapped state derived from the repository flow.
+            var state = awaitItem()
+            if (state == HomeUiState()) state = awaitItem()
             assertEquals(true, state.playedToday)
             assertEquals(false, state.solvedToday)
         }
@@ -94,7 +96,10 @@ class HomeViewModelTest {
         val viewModel = HomeViewModel(repository)
 
         viewModel.uiState.test {
-            assertEquals(false, awaitItem().playedToday)
+            var state = awaitItem()
+            if (state == HomeUiState()) state = awaitItem()
+            assertEquals(1, state.totalSolved)
+            assertEquals(false, state.playedToday)
         }
     }
 
