@@ -175,6 +175,10 @@ class ScrambleViewModel(
         }
 
         val guessWord = state.guessLetters.joinToString("") { it.char.toString() }
+        if (WordBank.scrambleAlternates[targetWord]?.contains(guessWord) == true) {
+            _uiState.value = state.copy(message = "That's a word, but not today's. Try another arrangement.")
+            return
+        }
         val newAttempts = state.attempts + 1
 
         if (guessWord == targetWord) {
