@@ -32,6 +32,8 @@ data class ScrambleUiState(
     val attempts: Int = 0,
     val elapsedSeconds: Int = 0,
     val isSolved: Boolean = false,
+    /** True when the player gave up in this session (giveUp also sets [isSolved] to end the round). */
+    val gaveUp: Boolean = false,
     val alreadyPlayedToday: Boolean = false,
     val revealedWord: String? = null,
     val message: String? = null
@@ -202,6 +204,7 @@ class ScrambleViewModel(
         timerJob?.cancel()
         _uiState.value = state.copy(
             isSolved = true,
+            gaveUp = true,
             revealedWord = targetWord,
             message = "The word was $targetWord"
         )
