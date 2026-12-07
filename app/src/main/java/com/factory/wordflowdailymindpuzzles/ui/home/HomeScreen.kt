@@ -73,7 +73,7 @@ fun HomeScreen(
                 .fillMaxWidth()
                 .height(56.dp)
         ) {
-            Text(if (state.solvedToday) "Review Today's Puzzle" else "Play Daily Scramble")
+            Text(if (state.playedToday) "Review Today's Puzzle" else "Play Daily Scramble")
         }
 
         Spacer(Modifier.height(16.dp))

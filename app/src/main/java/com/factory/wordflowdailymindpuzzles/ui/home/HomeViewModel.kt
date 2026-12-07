@@ -14,16 +14,19 @@ data class HomeUiState(
     val currentStreak: Int = 0,
     val longestStreak: Int = 0,
     val solvedToday: Boolean = false,
+    val playedToday: Boolean = false,
     val totalSolved: Int = 0
 )
 
 class HomeViewModel(repository: GameRepository) : ViewModel() {
     val uiState: StateFlow<HomeUiState> = repository.observeDailyResults()
         .map { results ->
+            val today = DateUtils.todayKey()
             HomeUiState(
                 currentStreak = StreakCalculator.currentStreak(results),
                 longestStreak = StreakCalculator.longestStreak(results),
-                solvedToday = results.any { it.date == DateUtils.todayKey() && it.solved },
+                solvedToday = results.any { it.date == today && it.solved },
+                playedToday = results.any { it.date == today },
                 totalSolved = results.count { it.solved }
             )
         }

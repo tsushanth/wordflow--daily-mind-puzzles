@@ -74,6 +74,36 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `playedToday is true when today's puzzle was given up`() = runTest(mainDispatcherRule.testDispatcher) {
+        val today = DateUtils.todayKey()
+        every { repository.observeDailyResults() } returns flowOf(listOf(result(today, solved = false)))
+
+        val viewModel = HomeViewModel(repository)
+
+        viewModel.uiState.test {
+            // stateIn starts with the default state; wait for the mapped state derived from the repository flow.
+            var state = awaitItem()
+            if (state == HomeUiState()) state = awaitItem()
+            assertEquals(true, state.playedToday)
+            assertEquals(false, state.solvedToday)
+        }
+    }
+
+    @Test
+    fun `playedToday is false when there is no result for today`() = runTest(mainDispatcherRule.testDispatcher) {
+        every { repository.observeDailyResults() } returns flowOf(listOf(result("2020-01-01", solved = true)))
+
+        val viewModel = HomeViewModel(repository)
+
+        viewModel.uiState.test {
+            var state = awaitItem()
+            if (state == HomeUiState()) state = awaitItem()
+            assertEquals(1, state.totalSolved)
+            assertEquals(false, state.playedToday)
+        }
+    }
+
+    @Test
     fun `state updates as the underlying flow emits new results`() = runTest(mainDispatcherRule.testDispatcher) {
         val today = DateUtils.todayKey()
         every { repository.observeDailyResults() } returns kotlinx.coroutines.flow.flow {
