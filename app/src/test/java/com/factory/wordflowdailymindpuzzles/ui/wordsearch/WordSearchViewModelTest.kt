@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.factory.wordflowdailymindpuzzles.data.GameRepository
 import com.factory.wordflowdailymindpuzzles.data.WordBank
 import com.factory.wordflowdailymindpuzzles.data.billing.PremiumManager
+import com.factory.wordflowdailymindpuzzles.domain.GridCell
 import com.factory.wordflowdailymindpuzzles.domain.PlacedWord
 import com.factory.wordflowdailymindpuzzles.testutil.MainDispatcherRule
 import io.mockk.coEvery
@@ -111,6 +112,52 @@ class WordSearchViewModelTest {
 
         assertTrue(viewModel.uiState.value.foundWords.isEmpty())
         assertTrue(viewModel.uiState.value.selection.isEmpty())
+    }
+
+    @Test
+    fun `tapping a word's first then last letter marks it found`() {
+        val viewModel = createViewModel()
+        val word = viewModel.uiState.value.puzzle!!.placedWords.first()
+
+        viewModel.onCellTap(word.cells.first())
+        assertEquals(listOf(word.cells.first()), viewModel.uiState.value.selection)
+        viewModel.onCellTap(word.cells.last())
+
+        val state = viewModel.uiState.value
+        assertTrue(state.foundWords.contains(word.word))
+        assertTrue(state.selection.isEmpty())
+    }
+
+    @Test
+    fun `tapping two cells that form no placed word clears the selection`() {
+        val viewModel = createViewModel()
+        val puzzle = viewModel.uiState.value.puzzle!!
+        val wordCells = puzzle.placedWords.flatMap { it.cells }.toSet()
+        val allCells = (0 until puzzle.size).flatMap { r -> (0 until puzzle.size).map { c -> GridCell(r, c) } }
+        // The selected line always contains the anchor, so anchoring on a non-word cell can never match.
+        val anchor = allCells.first { it !in wordCells }
+        val other = allCells.first { it != anchor }
+
+        viewModel.onCellTap(anchor)
+        viewModel.onCellTap(other)
+
+        assertTrue(viewModel.uiState.value.foundWords.isEmpty())
+        assertTrue(viewModel.uiState.value.selection.isEmpty())
+    }
+
+    @Test
+    fun `tapping the anchor cell again cancels the pending selection`() {
+        val viewModel = createViewModel()
+        val word = viewModel.uiState.value.puzzle!!.placedWords.first()
+
+        viewModel.onCellTap(word.cells.first())
+        viewModel.onCellTap(word.cells.first())
+        assertTrue(viewModel.uiState.value.selection.isEmpty())
+
+        // Anchor was cleared: the next tap starts a fresh selection instead of completing a line.
+        viewModel.onCellTap(word.cells.last())
+        assertEquals(listOf(word.cells.last()), viewModel.uiState.value.selection)
+        assertTrue(viewModel.uiState.value.foundWords.isEmpty())
     }
 
     @Test

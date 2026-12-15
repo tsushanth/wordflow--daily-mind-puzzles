@@ -47,6 +47,7 @@ class WordSearchViewModel(
 
     private var timerJob: Job? = null
     private var dragStart: GridCell? = null
+    private var tapAnchor: GridCell? = null
 
     init {
         startNewPuzzle(_uiState.value.category)
@@ -60,6 +61,7 @@ class WordSearchViewModel(
         val words = WordBank.wordSearchCategories.getValue(category)
         val puzzle = WordSearchEngine.generate(words, size = 10)
         timerJob?.cancel()
+        tapAnchor = null
         _uiState.value = WordSearchUiState(category = category, puzzle = puzzle)
         startTimer()
     }
@@ -76,8 +78,31 @@ class WordSearchViewModel(
 
     fun onDragStart(cell: GridCell) {
         if (_uiState.value.isCompleted) return
+        tapAnchor = null
         dragStart = cell
         _uiState.value = _uiState.value.copy(selection = listOf(cell))
+    }
+
+    /**
+     * Tap-to-select alternative to dragging: the first tap anchors a cell, the second tap
+     * selects the line from the anchor to that cell and checks it. Tapping the anchor again cancels.
+     */
+    fun onCellTap(cell: GridCell) {
+        if (_uiState.value.isCompleted) return
+        val anchor = tapAnchor
+        if (anchor == null) {
+            tapAnchor = cell
+            _uiState.value = _uiState.value.copy(selection = listOf(cell))
+            return
+        }
+        tapAnchor = null
+        if (anchor == cell) {
+            _uiState.value = _uiState.value.copy(selection = emptyList())
+            return
+        }
+        dragStart = anchor
+        onDrag(cell)
+        onDragEnd()
     }
 
     fun onDrag(cell: GridCell) {

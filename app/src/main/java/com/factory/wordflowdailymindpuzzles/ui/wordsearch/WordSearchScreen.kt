@@ -2,6 +2,7 @@ package com.factory.wordflowdailymindpuzzles.ui.wordsearch
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -106,7 +107,11 @@ fun WordSearchScreen(viewModel: WordSearchViewModel, onRequirePremium: () -> Uni
                     viewModel.onDragStart(cell)
                 },
                 onDrag = viewModel::onDrag,
-                onDragEnd = viewModel::onDragEnd
+                onDragEnd = viewModel::onDragEnd,
+                onCellTap = { cell ->
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    viewModel.onCellTap(cell)
+                }
             )
 
             Spacer(Modifier.height(16.dp))
@@ -179,7 +184,8 @@ private fun WordGrid(
     selection: List<GridCell>,
     onDragStart: (GridCell) -> Unit,
     onDrag: (GridCell) -> Unit,
-    onDragEnd: () -> Unit
+    onDragEnd: () -> Unit,
+    onCellTap: (GridCell) -> Unit
 ) {
     val foundCells = remember(foundWords, puzzle) {
         puzzle.placedWords.filter { foundWords.contains(it.word) }.flatMap { it.cells }.toSet()
@@ -192,7 +198,7 @@ private fun WordGrid(
             .aspectRatio(1f)
             .semantics {
                 contentDescription = "Word search grid. ${foundWords.size} of ${puzzle.placedWords.size} words found. " +
-                    "Drag across letters to select a word."
+                    "Drag across letters, or tap the first and last letter, to select a word."
             }
     ) {
         val cellSizePx = with(LocalDensity.current) { (maxWidth / puzzle.size).toPx() }
@@ -211,6 +217,12 @@ private fun WordGrid(
                         onDragEnd = { onDragEnd() },
                         onDragCancel = { onDragEnd() }
                     )
+                }
+                .pointerInput(puzzle) {
+                    // Separate detector: a drag past touch slop consumes the pointer, so it is never also a tap.
+                    detectTapGestures { offset ->
+                        onCellTap(offsetToCell(offset, cellSizePx, puzzle.size))
+                    }
                 }
         ) {
             for (row in 0 until puzzle.size) {
