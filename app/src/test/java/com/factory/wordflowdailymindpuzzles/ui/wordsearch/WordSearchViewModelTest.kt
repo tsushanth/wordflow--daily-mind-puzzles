@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -55,6 +56,30 @@ class WordSearchViewModelTest {
         assertTrue(state.puzzle != null)
         assertTrue(state.foundWords.isEmpty())
         assertFalse(state.isCompleted)
+    }
+
+    @Test
+    fun `two view models on the same day show the identical daily grid`() {
+        val first = createViewModel().uiState.value
+        val second = createViewModel().uiState.value
+
+        assertTrue(first.isDaily)
+        assertTrue(second.isDaily)
+        assertEquals(FREE_WORD_SEARCH_CATEGORY, first.category)
+        assertEquals(first.puzzle!!.letters, second.puzzle!!.letters)
+        assertEquals(first.puzzle!!.placedWords, second.puzzle!!.placedWords)
+    }
+
+    @Test
+    fun `new puzzle after the daily grid produces a different random grid`() {
+        val viewModel = createViewModel()
+        val daily = viewModel.uiState.value.puzzle!!
+
+        viewModel.startNewPuzzle(FREE_WORD_SEARCH_CATEGORY)
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isDaily)
+        assertNotEquals(daily.letters, state.puzzle!!.letters)
     }
 
     @Test

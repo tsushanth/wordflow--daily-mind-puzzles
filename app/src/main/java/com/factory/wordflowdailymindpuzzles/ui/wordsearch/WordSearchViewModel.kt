@@ -29,7 +29,9 @@ data class WordSearchUiState(
     val foundWords: Set<String> = emptySet(),
     val selection: List<GridCell> = emptyList(),
     val elapsedSeconds: Int = 0,
-    val isCompleted: Boolean = false
+    val isCompleted: Boolean = false,
+    /** True while today's shared daily grid (free category, date-seeded) is shown. */
+    val isDaily: Boolean = false
 )
 
 class WordSearchViewModel(
@@ -50,7 +52,16 @@ class WordSearchViewModel(
     private var tapAnchor: GridCell? = null
 
     init {
-        startNewPuzzle(_uiState.value.category)
+        startDailyPuzzle()
+    }
+
+    /** Today's daily grid: free category, seeded by the date so every player gets the same grid all day. */
+    fun startDailyPuzzle() {
+        val words = WordBank.wordSearchCategories.getValue(FREE_WORD_SEARCH_CATEGORY)
+        val puzzle = WordSearchEngine.generate(words, size = 10, seed = DateUtils.todayEpochDay())
+        timerJob?.cancel()
+        _uiState.value = WordSearchUiState(category = FREE_WORD_SEARCH_CATEGORY, puzzle = puzzle, isDaily = true)
+        startTimer()
     }
 
     fun startNewPuzzle(category: String) {
