@@ -47,6 +47,11 @@ fun StatsScreen(viewModel: StatsViewModel, onRequirePremium: () -> Unit) {
             StatCard(label = "Scrambles Solved", value = state.totalScrambleSolved.toString(), modifier = Modifier.weight(1f))
             StatCard(label = "Word Searches Done", value = state.totalWordSearchCompleted.toString(), modifier = Modifier.weight(1f))
         }
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            StatCard(label = "Win Rate", value = state.winRatePercent?.let { "$it%" } ?: "-", modifier = Modifier.weight(1f))
+            StatCard(label = "Avg. Tries", value = state.averageAttempts?.let { "%.1f".format(it) } ?: "-", modifier = Modifier.weight(1f))
+        }
 
         Spacer(Modifier.height(32.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
