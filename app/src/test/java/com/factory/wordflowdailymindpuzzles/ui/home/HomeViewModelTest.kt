@@ -103,6 +103,52 @@ class HomeViewModelTest {
         }
     }
 
+    private suspend fun mappedState(viewModel: HomeViewModel): HomeUiState {
+        var state: HomeUiState = HomeUiState()
+        viewModel.uiState.test {
+            state = awaitItem()
+            if (state == HomeUiState()) state = awaitItem()
+        }
+        return state
+    }
+
+    @Test
+    fun `streak is at risk when yesterday was solved and today is unplayed`() = runTest(mainDispatcherRule.testDispatcher) {
+        val yesterday = java.time.LocalDate.now().minusDays(1).toString()
+        val dayBefore = java.time.LocalDate.now().minusDays(2).toString()
+        every { repository.observeDailyResults() } returns
+            flowOf(listOf(result(yesterday, solved = true), result(dayBefore, solved = true)))
+
+        val state = mappedState(HomeViewModel(repository))
+
+        assertEquals(2, state.currentStreak)
+        assertEquals(true, state.streakAtRisk)
+    }
+
+    @Test
+    fun `streak is not at risk once today is played`() = runTest(mainDispatcherRule.testDispatcher) {
+        val today = DateUtils.todayKey()
+        val yesterday = java.time.LocalDate.now().minusDays(1).toString()
+        every { repository.observeDailyResults() } returns
+            flowOf(listOf(result(today, solved = true), result(yesterday, solved = true)))
+
+        val state = mappedState(HomeViewModel(repository))
+
+        assertEquals(2, state.currentStreak)
+        assertEquals(false, state.streakAtRisk)
+    }
+
+    @Test
+    fun `streak is not at risk when there is no current streak`() = runTest(mainDispatcherRule.testDispatcher) {
+        every { repository.observeDailyResults() } returns flowOf(listOf(result("2020-01-01", solved = true)))
+
+        val state = mappedState(HomeViewModel(repository))
+
+        assertEquals(0, state.currentStreak)
+        assertEquals(1, state.totalSolved)
+        assertEquals(false, state.streakAtRisk)
+    }
+
     @Test
     fun `state updates as the underlying flow emits new results`() = runTest(mainDispatcherRule.testDispatcher) {
         val today = DateUtils.todayKey()
