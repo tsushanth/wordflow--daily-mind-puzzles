@@ -19,6 +19,10 @@ data class StatsUiState(
     val longestStreak: Int = 0,
     val totalScrambleSolved: Int = 0,
     val totalWordSearchCompleted: Int = 0,
+    /** Percentage of played Daily Scrambles that were solved; null when none played. */
+    val winRatePercent: Int? = null,
+    /** Mean attempts over solved Daily Scrambles only; null when none solved. */
+    val averageAttempts: Double? = null,
     val recentResults: List<DailyPuzzleResult> = emptyList(),
     val isPremium: Boolean = false
 )
@@ -32,11 +36,16 @@ class StatsViewModel(
         repository.observeWordSearchResults(),
         premiumManager.isPremium
     ) { dailyResults, wordSearchResults, isPremium ->
+        val solvedResults = dailyResults.filter { it.solved }
         StatsUiState(
             currentStreak = StreakCalculator.currentStreak(dailyResults),
             longestStreak = StreakCalculator.longestStreak(dailyResults),
-            totalScrambleSolved = dailyResults.count { it.solved },
+            totalScrambleSolved = solvedResults.size,
             totalWordSearchCompleted = wordSearchResults.count { it.completed },
+            winRatePercent = if (dailyResults.isEmpty()) null
+                else Math.round(solvedResults.size * 100.0 / dailyResults.size).toInt(),
+            averageAttempts = if (solvedResults.isEmpty()) null
+                else solvedResults.map { it.attempts }.average(),
             recentResults = dailyResults.take(30),
             isPremium = isPremium
         )
