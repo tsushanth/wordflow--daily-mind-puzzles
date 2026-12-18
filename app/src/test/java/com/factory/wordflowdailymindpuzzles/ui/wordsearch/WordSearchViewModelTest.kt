@@ -3,6 +3,7 @@ package com.factory.wordflowdailymindpuzzles.ui.wordsearch
 import app.cash.turbine.test
 import com.factory.wordflowdailymindpuzzles.data.GameRepository
 import com.factory.wordflowdailymindpuzzles.data.WordBank
+import com.factory.wordflowdailymindpuzzles.data.WordSearchResult
 import com.factory.wordflowdailymindpuzzles.data.billing.PremiumManager
 import com.factory.wordflowdailymindpuzzles.domain.GridCell
 import com.factory.wordflowdailymindpuzzles.domain.PlacedWord
@@ -16,6 +17,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -28,11 +30,18 @@ class WordSearchViewModelTest {
 
     private val repository: GameRepository = mockk(relaxed = true)
     private val premiumManager: PremiumManager = mockk(relaxed = true)
+    private val results = MutableStateFlow<List<WordSearchResult>>(emptyList())
 
     @Before
     fun setUp() {
         coEvery { repository.saveWordSearchResult(any()) } returns Unit
+        every { repository.observeWordSearchResults() } returns results
     }
+
+    private fun result(category: String, timeMs: Long, completed: Boolean = true) = WordSearchResult(
+        date = "2026-01-01", category = category, wordsFound = 6, totalWords = 6,
+        timeTakenMs = timeMs, completed = completed
+    )
 
     private fun createViewModel(isPremium: Boolean = false): WordSearchViewModel {
         every { premiumManager.isPremium } returns MutableStateFlow(isPremium)
@@ -201,5 +210,61 @@ class WordSearchViewModelTest {
                 it.completed && it.wordsFound == puzzle.placedWords.size && it.totalWords == puzzle.placedWords.size
             })
         }
+    }
+
+    @Test
+    fun `best time is the lowest completed time in the current category`() {
+        val other = WordBank.wordSearchCategories.keys.first { it != FREE_WORD_SEARCH_CATEGORY }
+        results.value = listOf(
+            result(FREE_WORD_SEARCH_CATEGORY, 95_000),
+            result(FREE_WORD_SEARCH_CATEGORY, 42_400),
+            result(FREE_WORD_SEARCH_CATEGORY, 10_000, completed = false),
+            result(other, 5_000)
+        )
+
+        val viewModel = createViewModel()
+
+        assertEquals(42, viewModel.uiState.value.bestSeconds)
+    }
+
+    @Test
+    fun `best time is hidden when the category has no completions`() {
+        val viewModel = createViewModel()
+
+        assertNull(viewModel.uiState.value.bestSeconds)
+    }
+
+    @Test
+    fun `switching category updates the best time`() {
+        val other = WordBank.wordSearchCategories.keys.first { it != FREE_WORD_SEARCH_CATEGORY }
+        results.value = listOf(result(FREE_WORD_SEARCH_CATEGORY, 60_000), result(other, 30_000))
+        val viewModel = createViewModel(isPremium = true)
+        assertEquals(60, viewModel.uiState.value.bestSeconds)
+
+        viewModel.startNewPuzzle(other)
+
+        assertEquals(30, viewModel.uiState.value.bestSeconds)
+    }
+
+    @Test
+    fun `finishing faster than the previous best flags a new best`() {
+        results.value = listOf(result(FREE_WORD_SEARCH_CATEGORY, 60_000))
+        val viewModel = createViewModel()
+
+        viewModel.uiState.value.puzzle!!.placedWords.forEach { completeWord(viewModel, it) }
+
+        assertTrue(viewModel.uiState.value.isCompleted)
+        assertTrue(viewModel.uiState.value.isNewBest)
+    }
+
+    @Test
+    fun `finishing without beating the previous best does not flag a new best`() {
+        results.value = listOf(result(FREE_WORD_SEARCH_CATEGORY, 0))
+        val viewModel = createViewModel()
+
+        viewModel.uiState.value.puzzle!!.placedWords.forEach { completeWord(viewModel, it) }
+
+        assertTrue(viewModel.uiState.value.isCompleted)
+        assertFalse(viewModel.uiState.value.isNewBest)
     }
 }
