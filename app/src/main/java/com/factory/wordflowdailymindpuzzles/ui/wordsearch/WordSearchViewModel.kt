@@ -31,7 +31,11 @@ data class WordSearchUiState(
     val elapsedSeconds: Int = 0,
     val isCompleted: Boolean = false,
     /** True while today's shared daily grid (free category, date-seeded) is shown. */
-    val isDaily: Boolean = false
+    val isDaily: Boolean = false,
+    /** Fastest past completion in [category], in seconds; null when there is none yet. */
+    val bestSeconds: Int? = null,
+    /** True once the just-finished puzzle beat the previous best for its category. */
+    val isNewBest: Boolean = false
 )
 
 class WordSearchViewModel(
@@ -50,17 +54,34 @@ class WordSearchViewModel(
     private var timerJob: Job? = null
     private var dragStart: GridCell? = null
     private var tapAnchor: GridCell? = null
+    private var bestMsByCategory: Map<String, Long> = emptyMap()
 
     init {
+        viewModelScope.launch {
+            repository.observeWordSearchResults().collect { results ->
+                bestMsByCategory = results.filter { it.completed }
+                    .groupBy { it.category }
+                    .mapValues { (_, list) -> list.minOf { it.timeTakenMs } }
+                _uiState.value = _uiState.value.copy(bestSeconds = bestSecondsFor(_uiState.value.category))
+            }
+        }
         startDailyPuzzle()
     }
+
+    private fun bestSecondsFor(category: String): Int? =
+        bestMsByCategory[category]?.let { (it / 1000).toInt() }
 
     /** Today's daily grid: free category, seeded by the date so every player gets the same grid all day. */
     fun startDailyPuzzle() {
         val words = WordBank.wordSearchCategories.getValue(FREE_WORD_SEARCH_CATEGORY)
         val puzzle = WordSearchEngine.generate(words, size = 10, seed = DateUtils.todayEpochDay())
         timerJob?.cancel()
-        _uiState.value = WordSearchUiState(category = FREE_WORD_SEARCH_CATEGORY, puzzle = puzzle, isDaily = true)
+        _uiState.value = WordSearchUiState(
+            category = FREE_WORD_SEARCH_CATEGORY,
+            puzzle = puzzle,
+            isDaily = true,
+            bestSeconds = bestSecondsFor(FREE_WORD_SEARCH_CATEGORY)
+        )
         startTimer()
     }
 
@@ -73,7 +94,7 @@ class WordSearchViewModel(
         val puzzle = WordSearchEngine.generate(words, size = 10)
         timerJob?.cancel()
         tapAnchor = null
-        _uiState.value = WordSearchUiState(category = category, puzzle = puzzle)
+        _uiState.value = WordSearchUiState(category = category, puzzle = puzzle, bestSeconds = bestSecondsFor(category))
         startTimer()
     }
 
@@ -139,7 +160,8 @@ class WordSearchViewModel(
             _uiState.value = state.copy(
                 foundWords = newFound,
                 selection = emptyList(),
-                isCompleted = allFound
+                isCompleted = allFound,
+                isNewBest = allFound && state.bestSeconds != null && state.elapsedSeconds < state.bestSeconds
             )
             if (allFound) {
                 timerJob?.cancel()

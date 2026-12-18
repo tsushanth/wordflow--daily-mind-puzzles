@@ -104,7 +104,13 @@ fun WordSearchScreen(viewModel: WordSearchViewModel, onRequirePremium: () -> Uni
         }
 
         Spacer(Modifier.height(16.dp))
-        Text("Time: ${state.elapsedSeconds}s")
+        Row {
+            Text("Time: ${state.elapsedSeconds}s")
+            state.bestSeconds?.let { best ->
+                Spacer(Modifier.width(16.dp))
+                Text("Best: ${best}s", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
         Spacer(Modifier.height(8.dp))
 
         val puzzle = state.puzzle
@@ -153,6 +159,13 @@ fun WordSearchScreen(viewModel: WordSearchViewModel, onRequirePremium: () -> Uni
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text("All words found!", style = MaterialTheme.typography.titleLarge)
+                        if (state.isNewBest) {
+                            Text(
+                                "New best!",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
                         Spacer(Modifier.height(8.dp))
                         Button(onClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
