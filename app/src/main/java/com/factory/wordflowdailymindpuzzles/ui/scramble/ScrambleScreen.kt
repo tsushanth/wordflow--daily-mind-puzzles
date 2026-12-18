@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import com.factory.wordflowdailymindpuzzles.ui.premium.ProBadge
 import com.factory.wordflowdailymindpuzzles.util.DateUtils
 import com.factory.wordflowdailymindpuzzles.util.ShareTextBuilder
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -195,6 +197,22 @@ private fun ResultCard(state: ScrambleUiState) {
                 Spacer(Modifier.height(4.dp))
                 Text("Time: ${it}s")
             }
+            Spacer(Modifier.height(8.dp))
+            var secondsLeft by remember { mutableStateOf(DateUtils.secondsUntilNextPuzzle()) }
+            LaunchedEffect(Unit) {
+                while (true) {
+                    delay(1_000)
+                    secondsLeft = DateUtils.secondsUntilNextPuzzle()
+                }
+            }
+            Text(
+                "Next puzzle in ${DateUtils.formatCountdown(secondsLeft)}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.semantics {
+                    contentDescription = "Next puzzle in ${DateUtils.spokenCountdown(secondsLeft)}"
+                }
+            )
             Spacer(Modifier.height(16.dp))
             val context = LocalContext.current
             OutlinedButton(onClick = {
