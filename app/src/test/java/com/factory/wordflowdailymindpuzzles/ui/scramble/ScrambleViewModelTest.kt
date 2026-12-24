@@ -104,6 +104,18 @@ class ScrambleViewModelTest {
     }
 
     @Test
+    fun `restores the saved solve time when already played today`() {
+        val existing = DailyPuzzleResult(
+            date = TODAY_KEY, word = TARGET_WORD, solved = true, attempts = 2, hintsUsed = 0, timeTakenMs = 42000L
+        )
+        val viewModel = createViewModel(existing = existing)
+
+        val state = viewModel.uiState.value
+        assertTrue(state.alreadyPlayedToday)
+        assertEquals(42, state.elapsedSeconds)
+    }
+
+    @Test
     fun `clicking an available tile moves it into the guess`() {
         val viewModel = createViewModel()
         val tile = viewModel.uiState.value.availableLetters.first()

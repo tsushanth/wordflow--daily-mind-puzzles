@@ -191,8 +191,8 @@ private fun ResultCard(state: ScrambleUiState) {
             Text("Today's word: ${state.revealedWord ?: ""}", style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(8.dp))
             Text("Attempts: ${state.attempts}  •  Hints: ${state.hintsUsed}")
-            // Elapsed time is not loaded on already-played days, so only show it for this session.
-            val seconds = if (state.alreadyPlayedToday) null else state.elapsedSeconds
+            // Already-played days show the saved time; legacy rows saved 0, so hide the time then.
+            val seconds = state.elapsedSeconds.takeIf { !state.alreadyPlayedToday || it > 0 }
             seconds?.let {
                 Spacer(Modifier.height(4.dp))
                 Text("Time: ${it}s")
