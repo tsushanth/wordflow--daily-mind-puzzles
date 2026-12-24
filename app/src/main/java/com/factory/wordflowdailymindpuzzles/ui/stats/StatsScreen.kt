@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.factory.wordflowdailymindpuzzles.data.DailyPuzzleResult
 import com.factory.wordflowdailymindpuzzles.ui.premium.PremiumGateCard
 import com.factory.wordflowdailymindpuzzles.ui.premium.ProBadge
+import com.factory.wordflowdailymindpuzzles.util.HistoryLabel
 
 @Composable
 fun StatsScreen(viewModel: StatsViewModel, onRequirePremium: () -> Unit) {
@@ -114,23 +115,31 @@ private fun StatCard(label: String, value: String, modifier: Modifier = Modifier
 
 @Composable
 private fun HistoryRow(result: DailyPuzzleResult) {
+    val triesAndHints = HistoryLabel.triesAndHints(result.attempts, result.hintsUsed)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp)
             .clearAndSetSemantics {
                 contentDescription = if (result.solved) {
-                    "${result.date}: solved, word was ${result.word}"
+                    "${result.date}: solved, word was ${result.word}, $triesAndHints"
                 } else {
-                    "${result.date}: missed"
+                    "${result.date}: missed, $triesAndHints"
                 }
             },
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(result.date)
-        Text(
-            if (result.solved) result.word else "Missed",
-            color = if (result.solved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-        )
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                if (result.solved) result.word else "Missed",
+                color = if (result.solved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+            )
+            Text(
+                triesAndHints,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
