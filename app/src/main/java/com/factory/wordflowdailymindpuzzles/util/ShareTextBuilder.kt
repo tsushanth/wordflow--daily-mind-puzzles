@@ -14,4 +14,8 @@ object ShareTextBuilder {
         val parts = listOfNotNull(outcome, hints, seconds?.let { "${it}s" })
         return "WordFlow Daily Scramble $dateKey: ${parts.joinToString(", ")}"
     }
+
+    /** Spoiler-free share text for a Daily Word Search result. Never includes the puzzle words. */
+    fun buildWordSearch(dateKey: String, wordsFound: Int, totalWords: Int, seconds: Int): String =
+        "WordFlow Daily Word Search $dateKey: $wordsFound/$totalWords words in ${seconds}s"
 }
