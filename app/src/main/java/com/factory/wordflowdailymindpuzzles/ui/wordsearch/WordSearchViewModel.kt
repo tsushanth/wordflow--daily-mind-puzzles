@@ -35,7 +35,11 @@ data class WordSearchUiState(
     /** Fastest past completion in [category], in seconds; null when there is none yet. */
     val bestSeconds: Int? = null,
     /** True once the just-finished puzzle beat the previous best for its category. */
-    val isNewBest: Boolean = false
+    val isNewBest: Boolean = false,
+    /** First cell of an unfound word revealed by a hint; null when no hint is showing. */
+    val hintCell: GridCell? = null,
+    /** Hints used on the current puzzle. A run with hints never counts as a new best. */
+    val hintsUsed: Int = 0
 )
 
 class WordSearchViewModel(
@@ -108,6 +112,15 @@ class WordSearchViewModel(
         }
     }
 
+    /** Highlights the first cell of the first word that has not been found yet. Hints are free. */
+    fun useHint() {
+        val state = _uiState.value
+        if (state.isCompleted) return
+        val puzzle = state.puzzle ?: return
+        val target = puzzle.placedWords.firstOrNull { it.word !in state.foundWords } ?: return
+        _uiState.value = state.copy(hintCell = target.cells.first(), hintsUsed = state.hintsUsed + 1)
+    }
+
     fun onDragStart(cell: GridCell) {
         if (_uiState.value.isCompleted) return
         tapAnchor = null
@@ -161,7 +174,10 @@ class WordSearchViewModel(
                 foundWords = newFound,
                 selection = emptyList(),
                 isCompleted = allFound,
-                isNewBest = allFound && state.bestSeconds != null && state.elapsedSeconds < state.bestSeconds
+                isNewBest = allFound && state.hintsUsed == 0 &&
+                    state.bestSeconds != null && state.elapsedSeconds < state.bestSeconds,
+                // Finding the word that starts at the hinted cell clears the hint.
+                hintCell = state.hintCell?.takeIf { it != match.cells.first() }
             )
             if (allFound) {
                 timerJob?.cancel()
