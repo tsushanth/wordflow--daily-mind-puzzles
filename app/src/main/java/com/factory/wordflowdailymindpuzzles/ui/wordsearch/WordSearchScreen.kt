@@ -2,6 +2,7 @@ package com.factory.wordflowdailymindpuzzles.ui.wordsearch
 
 import android.content.Intent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +27,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -110,11 +112,21 @@ fun WordSearchScreen(viewModel: WordSearchViewModel, onRequirePremium: () -> Uni
         }
 
         Spacer(Modifier.height(16.dp))
-        Row {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Time: ${state.elapsedSeconds}s")
             state.bestSeconds?.let { best ->
                 Spacer(Modifier.width(16.dp))
                 Text("Best: ${best}s", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Spacer(Modifier.weight(1f))
+            if (state.hintsUsed > 0) {
+                Text("Hints: ${state.hintsUsed}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            TextButton(
+                onClick = viewModel::useHint,
+                enabled = !state.isCompleted && state.puzzle != null
+            ) {
+                Text("Hint")
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -125,6 +137,7 @@ fun WordSearchScreen(viewModel: WordSearchViewModel, onRequirePremium: () -> Uni
                 puzzle = puzzle,
                 foundWords = state.foundWords,
                 selection = state.selection,
+                hintCell = state.hintCell,
                 onDragStart = { cell ->
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     viewModel.onDragStart(cell)
@@ -228,6 +241,7 @@ private fun WordGrid(
     puzzle: WordSearchPuzzle,
     foundWords: Set<String>,
     selection: List<GridCell>,
+    hintCell: GridCell?,
     onDragStart: (GridCell) -> Unit,
     onDrag: (GridCell) -> Unit,
     onDragEnd: () -> Unit,
@@ -281,6 +295,7 @@ private fun WordGrid(
                         val cell = GridCell(row, col)
                         val isSelected = selectionSet.contains(cell)
                         val isFound = foundCells.contains(cell)
+                        val isHint = cell == hintCell
                         Box(
                             modifier = Modifier
                                 .weight(1f)
@@ -289,7 +304,20 @@ private fun WordGrid(
                                     when {
                                         isFound -> MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
                                         isSelected -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f)
+                                        isHint -> MaterialTheme.colorScheme.tertiary.copy(alpha = 0.3f)
                                         else -> Color.Transparent
+                                    }
+                                )
+                                .then(
+                                    if (isHint) {
+                                        Modifier
+                                            .border(2.dp, MaterialTheme.colorScheme.tertiary)
+                                            .semantics {
+                                                contentDescription = "Hint: a word starts at letter " +
+                                                    "${puzzle.letters[row][col]}, row ${row + 1}, column ${col + 1}"
+                                            }
+                                    } else {
+                                        Modifier
                                     }
                                 ),
                             contentAlignment = Alignment.Center

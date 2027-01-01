@@ -258,6 +258,66 @@ class WordSearchViewModelTest {
     }
 
     @Test
+    fun `using a hint highlights the first cell of an unfound word`() {
+        val viewModel = createViewModel()
+        val words = viewModel.uiState.value.puzzle!!.placedWords
+        completeWord(viewModel, words.first())
+
+        viewModel.useHint()
+
+        val state = viewModel.uiState.value
+        val target = words.first { it.word !in state.foundWords }
+        assertEquals(target.cells.first(), state.hintCell)
+        assertEquals(1, state.hintsUsed)
+    }
+
+    @Test
+    fun `finding the hinted word clears the hint`() {
+        val viewModel = createViewModel()
+        viewModel.useHint()
+        val target = viewModel.uiState.value.puzzle!!.placedWords.first()
+        assertEquals(target.cells.first(), viewModel.uiState.value.hintCell)
+
+        completeWord(viewModel, target)
+
+        assertNull(viewModel.uiState.value.hintCell)
+    }
+
+    @Test
+    fun `starting a new puzzle clears the hint`() {
+        val viewModel = createViewModel()
+        viewModel.useHint()
+
+        viewModel.startNewPuzzle(FREE_WORD_SEARCH_CATEGORY)
+
+        assertNull(viewModel.uiState.value.hintCell)
+        assertEquals(0, viewModel.uiState.value.hintsUsed)
+    }
+
+    @Test
+    fun `hint does nothing once the puzzle is completed`() {
+        val viewModel = createViewModel()
+        viewModel.uiState.value.puzzle!!.placedWords.forEach { completeWord(viewModel, it) }
+
+        viewModel.useHint()
+
+        assertNull(viewModel.uiState.value.hintCell)
+        assertEquals(0, viewModel.uiState.value.hintsUsed)
+    }
+
+    @Test
+    fun `finishing faster with a hint does not flag a new best`() {
+        results.value = listOf(result(FREE_WORD_SEARCH_CATEGORY, 60_000))
+        val viewModel = createViewModel()
+        viewModel.useHint()
+
+        viewModel.uiState.value.puzzle!!.placedWords.forEach { completeWord(viewModel, it) }
+
+        assertTrue(viewModel.uiState.value.isCompleted)
+        assertFalse(viewModel.uiState.value.isNewBest)
+    }
+
+    @Test
     fun `finishing without beating the previous best does not flag a new best`() {
         results.value = listOf(result(FREE_WORD_SEARCH_CATEGORY, 0))
         val viewModel = createViewModel()
