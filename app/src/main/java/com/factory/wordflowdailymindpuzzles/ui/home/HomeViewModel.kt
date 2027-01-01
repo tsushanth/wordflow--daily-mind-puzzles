@@ -16,7 +16,10 @@ data class HomeUiState(
     val solvedToday: Boolean = false,
     val playedToday: Boolean = false,
     val totalSolved: Int = 0
-)
+) {
+    /** A streak is alive (yesterday solved) but today's puzzle hasn't been played yet. */
+    val streakAtRisk: Boolean get() = currentStreak > 0 && !playedToday
+}
 
 class HomeViewModel(repository: GameRepository) : ViewModel() {
     val uiState: StateFlow<HomeUiState> = repository.observeDailyResults()
