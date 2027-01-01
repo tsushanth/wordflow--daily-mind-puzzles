@@ -1,5 +1,6 @@
 package com.factory.wordflowdailymindpuzzles.ui.wordsearch
 
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -23,6 +24,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,6 +37,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
@@ -45,6 +48,8 @@ import com.factory.wordflowdailymindpuzzles.data.WordBank
 import com.factory.wordflowdailymindpuzzles.domain.GridCell
 import com.factory.wordflowdailymindpuzzles.domain.WordSearchPuzzle
 import com.factory.wordflowdailymindpuzzles.ui.premium.ProBadge
+import com.factory.wordflowdailymindpuzzles.util.DateUtils
+import com.factory.wordflowdailymindpuzzles.util.ShareTextBuilder
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -52,6 +57,7 @@ fun WordSearchScreen(viewModel: WordSearchViewModel, onRequirePremium: () -> Uni
     val state by viewModel.uiState.collectAsState()
     val isPremium by viewModel.isPremium.collectAsState()
     val haptics = LocalHapticFeedback.current
+    val context = LocalContext.current
 
     LaunchedEffect(viewModel) {
         viewModel.paywallRequests.collect { onRequirePremium() }
@@ -172,6 +178,22 @@ fun WordSearchScreen(viewModel: WordSearchViewModel, onRequirePremium: () -> Uni
                             viewModel.startNewPuzzle(state.category)
                         }) {
                             Text("New Puzzle")
+                        }
+                        if (state.isDaily) {
+                            Spacer(Modifier.height(8.dp))
+                            OutlinedButton(onClick = {
+                                val text = ShareTextBuilder.buildWordSearch(
+                                    dateKey = DateUtils.todayKey(),
+                                    wordsFound = state.foundWords.size,
+                                    totalWords = puzzle.placedWords.size,
+                                    seconds = state.elapsedSeconds
+                                )
+                                val send = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, text)
+                                }
+                                runCatching { context.startActivity(Intent.createChooser(send, "Share result")) }
+                            }) { Text("Share") }
                         }
                     }
                 }
