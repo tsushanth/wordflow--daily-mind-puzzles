@@ -77,7 +77,8 @@ class ScrambleViewModel(
                     revealedWord = targetWord,
                     wordLength = targetWord.length,
                     attempts = existing.attempts,
-                    hintsUsed = existing.hintsUsed
+                    hintsUsed = existing.hintsUsed,
+                    elapsedSeconds = (existing.timeTakenMs / 1000).toInt()
                 )
             } else {
                 setupLetters()
